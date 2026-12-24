@@ -1,0 +1,30 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data and models are versioned by DVC. Git keeps only the .dvc pointers.
+/data/**
+/models/**
+!/data/**/
+!/models/**/
+!/data/README.md
+!*.dvc
+!.gitignore
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
