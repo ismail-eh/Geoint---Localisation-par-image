@@ -1,0 +1,49 @@
+name: geoint
+
+services:
+  # S3-compatible object storage, used as the DVC remote.
+  # MinIO stopped publishing community images in October 2025, so this is Silo,
+  # the maintained community fork (same S3 API, same MINIO_* settings).
+  minio:
+    image: &minio-image pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?copy .env.example to .env and fill it in}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?copy .env.example to .env and fill it in}
+    ports:
+      - "${MINIO_BIND_ADDRESS:-127.0.0.1}:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - geoint-network
+    healthcheck:
+      test: ["CMD", "mcli", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Runs once and exits: creates the bucket and the restricted DVC user.
+  minio-init:
+    image: *minio-image
+    entrypoint: ["sh", "/init/init.sh"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      DVC_ACCESS_KEY_ID: ${DVC_ACCESS_KEY_ID:?}
+      DVC_SECRET_ACCESS_KEY: ${DVC_SECRET_ACCESS_KEY:?}
+    volumes:
+      - ./infrastructure/minio:/init:ro
+    networks:
+      - geoint-network
+    depends_on:
+      minio:
+        condition: service_healthy
+
+volumes:
+  minio-data:
+
+networks:
+  geoint-network:
+    name: geoint-network
