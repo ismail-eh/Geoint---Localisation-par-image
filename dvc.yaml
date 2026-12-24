@@ -1,0 +1,38 @@
+stages:
+  ingest:
+    cmd: python -m geoint.data.ingest
+    deps:
+      - src/geoint/data/common.py
+      - src/geoint/data/ingest.py
+    params:
+      - ingest
+    outs:
+      - data/raw
+
+  validate:
+    cmd: python -m geoint.data.validate
+    deps:
+      - data/raw
+      - src/geoint/data/common.py
+      - src/geoint/data/validate.py
+    params:
+      - validate
+    outs:
+      - data/interim
+      - reports/images_per_country.csv:
+          cache: false
+    metrics:
+      - reports/data_quality.json:
+          cache: false
+
+  preprocess:
+    cmd: python -m geoint.data.preprocess
+    deps:
+      - data/interim
+      - data/raw
+      - src/geoint/data/common.py
+      - src/geoint/data/preprocess.py
+    params:
+      - preprocess
+    outs:
+      - data/processed

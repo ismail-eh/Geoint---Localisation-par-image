@@ -10,7 +10,8 @@ MLOps project by Ismail (data and machine learning) and Ilyass (MLOps, DevOps an
 | Python environment (uv, Ruff, Pytest) | Working |
 | Object storage (MinIO API, Docker Compose) | Working |
 | Data versioning (DVC, stored in MinIO) | Working |
-| DVC pipeline stages, datasets, models | Planned |
+| Data pipeline: ingest, validate, preprocess | Working |
+| Feature extraction, training, evaluation | Planned |
 | MLflow, FastAPI, Streamlit, CI/CD, monitoring | Planned |
 
 ## How data versioning works
@@ -66,8 +67,53 @@ uv run dvc remote modify --local minio secret_access_key "<DVC_SECRET_ACCESS_KEY
 uv run pytest
 ```
 
-The test pushes a small random file to the storage, moves the local copy away, pulls it back and
-compares the two. It is skipped if step 3 has not been done.
+One test pushes a small random file to the storage, moves the local copy away, pulls it back and
+compares the two. It is skipped if step 3 has not been done. The others run the data pipeline on
+small synthetic images.
+
+### 5. Get the data
+
+If someone has already pushed the data to the storage you use, download it:
+
+```powershell
+uv run dvc pull
+```
+
+If the storage is new and empty, build the data yourself, then push it:
+
+```powershell
+uv run dvc repro
+uv run dvc push
+```
+
+Building downloads about 8 GB from Hugging Face, once, and keeps it in your user cache.
+
+## Data pipeline
+
+`uv run dvc repro` runs the stages in `dvc.yaml`, and skips those whose inputs haven't changed.
+The settings are in `params.yaml`.
+
+| Stage | What it does | Output |
+|---|---|---|
+| `ingest` | Takes the same number of images for each country from part of OpenStreetView-5M | `data/raw` |
+| `validate` | Removes corrupted, tiny and duplicate images and bad labels, then makes the splits | `data/interim`, `reports/` |
+| `preprocess` | Resizes the images, converts them to RGB and removes EXIF, including GPS tags | `data/processed` |
+
+The current dataset has 12,491 images from 25 countries: 8,722 for training, 1,895 for validation
+and 1,874 for testing.
+
+- The test images come from the dataset's own test set.
+- Validation is cut from the training images by map cells of 0.5 degrees, so nearby photos stay
+  on the same side. Training images from a drive that also appears in validation or test are removed.
+- Countries are the ones with the most images in the downloaded part of the dataset. To cover more
+  countries, add shards in `params.yaml`; each is about 2.5 GB.
+
+`data/processed/metadata.csv` has one row per image: `image_id`, `image_path`, `country`,
+`latitude`, `longitude`, `source`, `license` and `split`. The coordinates are labels, so don't give
+them to a model as inputs.
+
+The images come from [OpenStreetView-5M](https://huggingface.co/datasets/osv5m/osv5m), licensed
+CC BY-SA 4.0. `data/raw/metadata.csv` keeps the name of each photo's author for attribution.
 
 ## Sharing the storage between two computers
 
@@ -89,12 +135,12 @@ The host's computer must be on, with Docker running, whenever someone pushes or 
 
 ## Daily use
 
-Save a new version of the data:
+Change a setting or a script, then save the new version of the data:
 
 ```powershell
-uv run dvc add data/raw
-git add data/raw.dvc data/.gitignore
-git commit -m "data: add first image subset"
+uv run dvc repro
+git add dvc.lock params.yaml reports
+git commit -m "data: describe the change"
 uv run dvc push
 git push
 ```

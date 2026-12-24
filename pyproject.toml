@@ -4,7 +4,13 @@ version = "0.1.0"
 description = "AI-powered image geolocation: an end-to-end MLOps project"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
-dependencies = []
+dependencies = [
+    "huggingface-hub>=2.8.0",
+    "pandas>=3.1.2",
+    "pandera>=0.37.1",
+    "pillow>=13.0.0",
+    "pyyaml>=6.0.5",
+]
 
 [dependency-groups]
 dev = [

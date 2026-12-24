@@ -1,0 +1,101 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m geoint.data.ingest
+    deps:
+    - path: src/geoint/data/common.py
+      hash: md5
+      md5: 84fb9cffe3b08976be37e427995d2fa2
+      size: 1514
+    - path: src/geoint/data/ingest.py
+      hash: md5
+      md5: e2749366dd3f0415562b09a9810c9c62
+      size: 4501
+    params:
+      params.yaml:
+        ingest:
+          repo: osv5m/osv5m
+          revision: cff33609b56b54d8743b7ee7a416eb8433e9a681
+          train_shards:
+          - '00'
+          test_shards:
+          - '00'
+          countries: 25
+          train_images_per_country: 425
+          test_images_per_country: 75
+          seed: 42
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: c6c450ecb213aa948aac6c5f3f756d52.dir
+      size: 607716550
+      nfiles: 12501
+  validate:
+    cmd: python -m geoint.data.validate
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: c6c450ecb213aa948aac6c5f3f756d52.dir
+      size: 607716550
+      nfiles: 12501
+    - path: src/geoint/data/common.py
+      hash: md5
+      md5: 84fb9cffe3b08976be37e427995d2fa2
+      size: 1514
+    - path: src/geoint/data/validate.py
+      hash: md5
+      md5: 4407816a3b04442fa202fe1a6aaab9e2
+      size: 5679
+    params:
+      params.yaml:
+        validate:
+          min_image_side: 200
+          validation_share: 0.176
+          cell_degrees: 0.5
+          seed: 42
+    outs:
+    - path: data/interim
+      hash: md5
+      md5: d2e217b5867a68c84f813bffc445e76b.dir
+      size: 1485938
+      nfiles: 1
+    - path: reports/data_quality.json
+      hash: md5
+      md5: bfe01f7f2955b31ce2421c9b02c25d78
+      size: 232
+    - path: reports/images_per_country.csv
+      hash: md5
+      md5: 41bbc238c674138d811ceb206bc54604
+      size: 348
+  preprocess:
+    cmd: python -m geoint.data.preprocess
+    deps:
+    - path: data/interim
+      hash: md5
+      md5: d2e217b5867a68c84f813bffc445e76b.dir
+      size: 1485938
+      nfiles: 1
+    - path: data/raw
+      hash: md5
+      md5: c6c450ecb213aa948aac6c5f3f756d52.dir
+      size: 607716550
+      nfiles: 12501
+    - path: src/geoint/data/common.py
+      hash: md5
+      md5: 84fb9cffe3b08976be37e427995d2fa2
+      size: 1514
+    - path: src/geoint/data/preprocess.py
+      hash: md5
+      md5: c4e72ab21bb304a56ef98fb3c26cf879
+      size: 1302
+    params:
+      params.yaml:
+        preprocess:
+          max_side: 512
+          jpeg_quality: 90
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: b8ff6c0dc06cf2cbfbc0396e1b2f0b9b.dir
+      size: 495837034
+      nfiles: 12492

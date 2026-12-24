@@ -1,0 +1,22 @@
+ingest:
+  repo: osv5m/osv5m
+  revision: cff33609b56b54d8743b7ee7a416eb8433e9a681
+  # Each shard is a zip of about 2.5 GB. Add shards if countries run out of images.
+  train_shards: ["00"]
+  test_shards: ["00"]
+  countries: 25
+  train_images_per_country: 425
+  test_images_per_country: 75
+  seed: 42
+
+validate:
+  min_image_side: 200
+  # Validation is cut out of the official training images, by map cell, so that
+  # neighbouring photos never end up on both sides.
+  validation_share: 0.176
+  cell_degrees: 0.5
+  seed: 42
+
+preprocess:
+  max_side: 512
+  jpeg_quality: 90
