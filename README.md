@@ -24,6 +24,8 @@ MLOps project by Ismail (data and machine learning) and Ilyass (MLOps, DevOps an
 `dvc add` replaces a large file with a small pointer that Git can track. `dvc push` sends the
 real data to MinIO, and `dvc pull` brings back the version that the current Git commit points to.
 
+For an interactive introduction, download the two pages in `docs/` and open them in a browser.
+
 ## Setup
 
 You need [Git](https://git-scm.com/downloads), [uv](https://docs.astral.sh/uv/getting-started/installation/)
@@ -145,6 +147,9 @@ git commit -m "data: describe the change"
 uv run dvc push
 git push
 ```
+
+On Windows, Git may show `dvc.lock` as modified after `dvc repro` even if the data is the same,
+because DVC writes Windows line endings. `git add dvc.lock` clears it.
 
 Get the data that matches the current commit:
 

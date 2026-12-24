@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeoINT data explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1f26);--ink:light-dark(#0e252d,#eaf6f9);--sea:light-dark(#a5dcea,#124554);--card:light-dark(#fff,#0b1f26);--pin:light-dark(#d62f18,#ff7a63);--on:light-dark(#fff,#2a0a04);--soft:light-dark(#4a626b,#a9c4cc);--line:light-dark(#0e252d,#8fb6c1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+section,header{padding:clamp(32px,5vw,64px) max(5vw,16px)}
+section>*,header>*{max-width:1120px;margin-inline:auto}
+.sea{background:var(--sea)}
+h1,h2{line-height:1.08;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(32px,5.5vw,52px);margin-block:0 12px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:0 10px}
+h3{font-size:19px;margin:0 0 4px;line-height:1.25}
+p{margin-block:0 14px}p>span{display:block;max-width:66ch}
+button{font:600 16px/1.2 Overpass,"Segoe UI",sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--pin);outline-offset:2px}
+button.go,button[aria-pressed=true]{background:var(--pin);border-color:var(--pin);color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.trip{margin-top:26px;position:relative;padding-top:104px}
+.road{position:absolute;left:10%;right:10%;top:122px;height:10px;background:var(--line);border-radius:5px}
+.photo{position:absolute;top:0;left:10%;width:112px;margin-left:-56px;transition:left .7s ease}
+.photo svg{display:block;width:100%}
+.stops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.stops button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:8px;min-height:74px;font-size:clamp(14px,2.4vw,18px)}
+.stops i{width:44px;height:44px;border-radius:50%;background:var(--card);border:5px solid var(--line)}
+.stops button[aria-pressed=true]{background:none;color:var(--ink)}
+.stops [aria-pressed=true] i{background:var(--pin)}
+.say{background:var(--card);border-radius:12px;padding:20px 22px;margin:16px auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 28px;align-items:center;min-height:170px}
+.say p{margin:0;max-width:62ch}.say b{font-size:clamp(30px,5vw,48px);line-height:1;font-weight:800;display:block}
+.say small{font-size:15px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:22px}
+.px{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;max-width:252px;margin-bottom:12px}
+.px>*{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:3px}
+.mono{font:600 19px/1.3 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.res{font-weight:800;font-size:22px;margin:18px auto 14px}
+.places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-block:20px}
+.place{background:var(--card);border-radius:12px;padding:18px}
+.place p{font-size:16px;margin:0 0 12px}
+.pics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.pics i{aspect-ratio:1;border-radius:3px;border:2px dashed var(--soft);transition:background .3s}
+.pics i.on{background:var(--pin);border:2px solid var(--pin)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-block:18px}.chips button{padding:6px 0;width:52px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:center;margin-block:8px}
+.bar div{background:var(--sea);border-radius:6px}.bar div b{display:block;background:var(--pin);color:var(--on);border-radius:6px;padding:7px 10px;transition:width .4s;min-width:46px}
+ol,ul{padding-left:1.3em;margin-block:14px 0}li{margin-bottom:10px;max-width:70ch}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;margin-top:20px}
+.facts p{margin:0;font-size:16px;color:var(--soft)}
+code,pre{font-family:ui-monospace,Consolas,monospace;font-size:15px}pre{overflow-x:auto;background:var(--card);border-radius:10px;padding:16px;margin-block:8px 18px;line-height:1.6}
+code{overflow-wrap:anywhere}pre code{overflow-wrap:normal}
+@media(max-width:620px){.say,.two,.facts,.places{grid-template-columns:minmax(0,1fr)}.photo{width:92px;margin-left:-46px;top:12px}.bar{grid-template-columns:5.6em minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header class="sea">
+<h1>How street photos become data a model can learn from</h1>
+<p><span>GeoINT will guess where a photo was taken. Before it can learn, it needs clean photos with known locations. That part now works. Follow one photo through it.</span></p>
+<div class="trip">
+<div class="road"></div>
+<div class="photo" id="photo" aria-hidden="true"><svg viewBox="0 0 112 96"><path d="M4 4h104v74H64l-8 14-8-14H4z" fill="#d62f18"/><path d="M11 11h90v60H11z" fill="#8fd0ee"/><circle cx="82" cy="25" r="8" fill="#fff3b8"/><path d="M11 54l24-24 18 18 14-11 34 24v10H11z" fill="#b9794a"/><path d="M11 58q45-10 90 2v11H11z" fill="#e3b566"/><path d="M50 71l5-13h4l7 13z" fill="#44545b"/></svg></div>
+<div class="stops" id="stops"></div>
+</div>
+<div class="say" aria-live="polite"><div><h3 id="st"></h3><p id="sp"></p></div><div><b id="sn"></b><small id="sl"></small></div></div>
+<div class="row"><button class="go" id="play">Play the trip</button><button id="next">Next stop</button></div>
+</header>
+
+<section>
+<h2>Why keep the exam photos separate?</h2>
+<p><span>It works like school. The model studies with the training photos, takes practice tests with the validation photos, and sits the final exam with the test photos. If it had already seen an exam photo, its score would mean nothing. So neighbouring training and validation photos stay on the same side, and photos from one drive are never split between training and an exam.</span></p>
+<p><span>Pick a country to see its photos. Morocco is MA.</span></p>
+<div class="chips" id="chips"></div>
+<div aria-live="polite"><h3 id="cn"></h3><div id="bars"></div></div>
+<p style="margin-top:18px"><span>Morocco was missing at first: the part of the dataset we had downloaded held only 238 Moroccan training photos, and each country needs 425. Downloading one more part of 2.5 GB fixed that. Of the 425, about 75 become practice tests.</span></p>
+</section>
+
+<section class="sea">
+<h2>How does DVC notice a change?</h2>
+<p><span>DVC gives every file a fingerprint: a short code calculated from its contents. The same contents always give the same code. Change one tiny thing and the code changes completely. Tap the squares of the second photo to try it.</span></p>
+<div class="two">
+<div><h3>Original photo</h3><div class="px" id="pa"></div><div class="mono" id="ha"></div></div>
+<div><h3>Your copy, tap to change it</h3><div class="px" id="pb"></div><div class="mono" id="hb"></div></div>
+</div>
+<p class="res" id="same" aria-live="polite"></p>
+<div class="row"><button id="fix">Put it back</button></div>
+<p style="margin-top:18px"><span>This demo uses a simple fingerprint; DVC uses one called MD5. We used the real ones to compare the dataset built on Linux with the one built on Windows, and they were identical.</span></p>
+</section>
+
+<section>
+<h2>What do DVC and MinIO do?</h2>
+<p><span>Git is great for code but bad with thousands of photos. So the work is shared: Git keeps the code and a small list of fingerprints, MinIO keeps the photos, and DVC moves photos between your folder and MinIO. MinIO is a storage box that runs inside Docker.</span></p>
+<p><span>Try it here. This is only a demo and doesn't touch your files.</span></p>
+</section>
+<section class="sea" style="padding-top:28px">
+<div class="places">
+<div class="place"><h3>Your folder</h3><p id="t0"></p><div class="pics" id="p0"></div></div>
+<div class="place"><h3>MinIO storage</h3><p id="t1"></p><div class="pics" id="p1"></div></div>
+<div class="place"><h3>GitHub</h3><p>The code and the list of fingerprints go here. The photos never do.</p><div class="pics" id="p2"></div></div>
+</div>
+<div class="row"><button class="go" id="push">dvc push</button><button id="lose">Lose the photos</button><button id="pull">dvc pull</button><button id="reset">Start again</button></div>
+<p class="res" id="msg" aria-live="polite" style="font-size:19px"></p>
+</section>
+
+<section>
+<h2>What was done, in order</h2>
+<ol>
+<li><b>Built the project base.</b> Python with uv, which installs the same package versions on every computer, plus automatic tests.</li>
+<li><b>Set up the storage.</b> MinIO starts with one Docker command. Its passwords stay in a file that Git ignores.</li>
+<li><b>Wrote the data steps.</b> Download, check and resize. They first ran on Linux.</li>
+<li><b>Ran everything on Windows.</b> The first version had 25 countries and matched Linux exactly.</li>
+<li><b>Added Morocco,</b> then ran the tests and rebuilt the data. It matched Linux again.</li>
+<li><b>Tested the storage for real.</b> The data was pushed to MinIO, then pulled into a brand-new empty copy. Everything came back.</li>
+</ol>
+<div class="facts">
+<div><h3>7 of 7 tests passed</h3><p>On Windows, including a real push and pull.</p></div>
+<div><h3>25,998 files stored</h3><p>The original photos, the resized ones and their tables.</p></div>
+<div><h3>26 countries</h3><p>The same number of photos taken from each.</p></div>
+</div>
+</section>
+
+<section class="sea">
+<h2>Commands you'll use</h2>
+<p><span>Open PowerShell in the project folder, with Docker Desktop running.</span></p>
+<h3>Start the storage</h3><pre><code>docker compose up -d</code></pre>
+<h3>Get the photos from the storage</h3><pre><code>uv run dvc pull</code></pre>
+<h3>Rebuild after changing a setting, then store the result</h3><pre><code>uv run dvc repro
+uv run dvc push</code></pre>
+<p><span>Be careful with <code>docker compose down -v</code>. The <code>-v</code> deletes the storage and everything in it. Without it, <code>docker compose down</code> only stops the storage.</span></p>
+</section>
+
+<section>
+<h2>What comes next</h2>
+<ul>
+<li><b>Share the storage.</b> It runs on Ilyass's computer. The README explains how to connect both computers privately.</li>
+<li><b>Train the model.</b> There is no model yet. Training, the API, the web app and monitoring are the next parts of the project.</li>
+</ul>
+</section>
+
+<script>{
+const $=i=>document.getElementById(i);
+const S=[
+["Get","Download","The photos come from OpenStreetView-5M, a public collection of street photos with known locations. The script takes the same number for each country, so no country dominates.","13,000","photos from 26 countries"],
+["Check","Check","Broken, tiny or repeated photos and wrong locations are removed. Here, 1 was too small and 6 came from the same drive as a practice or exam photo.","12,993","photos kept, 7 removed"],
+["Resize","Resize","Large photos are shrunk so the model can read them faster. Any hidden data such as GPS is erased; otherwise the photo could give the answer away.","512 px","longest side, at most"],
+["Track","Track","DVC writes down a fingerprint of the data. Later, you can return to this exact version, even after the data changes.","1 file","dvc.lock, saved in Git"],
+["Store","Store","DVC sends the photos to MinIO, the storage. If you lose your folder, you can get everything back.","25,998","files in the storage"]];
+let at=0,timer=0;
+$("stops").innerHTML=S.map((s,i)=>`<button data-i="${i}"><i></i>${s[0]}</button>`).join("");
+const show=i=>{at=i;$("photo").style.left=10+i*20+"%";const s=S[i];$("st").textContent=s[1];$("sp").textContent=s[2];$("sn").textContent=s[3];$("sl").textContent=s[4];
+document.querySelectorAll("#stops button").forEach((b,j)=>b.setAttribute("aria-pressed",j===i));$("next").textContent=i===4?"Back to the start":"Next stop"};
+const stop=()=>{clearInterval(timer);timer=0;$("play").textContent="Play the trip"};
+$("stops").onclick=e=>{const b=e.target.closest("button");if(b){stop();show(+b.dataset.i)}};
+$("next").onclick=()=>{stop();show((at+1)%5)};
+$("play").onclick=()=>{if(timer)return stop();show(0);$("play").textContent="Pause";timer=setInterval(()=>{show(at+1);if(at===4)stop()},4500)};
+show(0);
+const N={AR:"Argentina",AU:"Australia",BR:"Brazil",CA:"Canada",DE:"Germany",DK:"Denmark",ES:"Spain",FI:"Finland",FR:"France",GB:"United Kingdom",IN:"India",IT:"Italy",JP:"Japan",MA:"Morocco",MX:"Mexico",NZ:"New Zealand",PK:"Pakistan",PL:"Poland",PT:"Portugal",RO:"Romania",RU:"Russia",SE:"Sweden",TH:"Thailand",TR:"Türkiye",US:"United States",ZA:"South Africa"};
+const D={"AR":[350,75,75],"AU":[349,76,75],"BR":[350,75,75],"CA":[349,75,75],"DE":[349,76,75],"DK":[344,81,75],"ES":[347,78,75],"FI":[348,75,75],"FR":[350,75,75],"GB":[350,75,75],"IN":[349,75,75],"IT":[350,75,75],"JP":[348,77,75],"MA":[350,75,75],"MX":[346,79,75],"NZ":[350,75,75],"PK":[349,76,75],"PL":[350,75,75],"PT":[350,75,75],"RO":[349,75,75],"RU":[350,75,75],"SE":[347,77,75],"TH":[350,75,75],"TR":[349,75,75],"US":[350,75,75],"ZA":[350,75,75]};
+$("chips").innerHTML=Object.keys(N).map(c=>`<button data-c="${c}" aria-label="${N[c]}">${c}</button>`).join("");
+$("bars").innerHTML=["Training","Validation","Test"].map(l=>`<div class="bar"><span>${l}</span><div><b></b></div></div>`).join("");
+const pick=c=>{const v=D[c];$("cn").textContent=`${N[c]}: ${v[0]+v[1]+v[2]} photos`;
+document.querySelectorAll("#bars b").forEach((b,i)=>{b.style.width=v[i]/3.5+"%";b.textContent=v[i]});
+document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c))};
+$("chips").onclick=e=>{const b=e.target.closest("button");if(b)pick(b.dataset.c)};
+pick("MA");
+const P=["#8fd0ee","#fff3b8","#b9794a","#e3b566","#44545b"],A=[..."000010002000022020222222333333334433"].map(Number);let B=[...A];
+const hash=a=>{let o="";for(let k=0;k<2;k++){let h=2166136261^(k*7919);for(const x of a){h^=x+1;h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);h^=h>>>13;o+=(h>>>0).toString(16).padStart(8,"0")}return o};
+$("pa").innerHTML=A.map(x=>`<span style="background:${P[x]}"></span>`).join("");
+$("pb").innerHTML=B.map((x,i)=>`<button data-i="${i}" aria-label="Square ${i+1}"></button>`).join("");
+const prints=()=>{[...$("pb").children].forEach((b,i)=>b.style.background=P[B[i]]);const a=hash(A),b=hash(B);$("ha").textContent=a;$("hb").textContent=b;
+$("same").textContent=a===b?"Same fingerprint, so the files are identical.":"Different fingerprint, so something changed.";$("fix").disabled=a===b};
+$("pb").onclick=e=>{const b=e.target.closest("button");if(b){const i=+b.dataset.i;B[i]=(B[i]+1)%5;prints()}};
+$("fix").onclick=()=>{B=[...A];prints()};
+prints();
+let pc=true,box=false;
+const pics=on=>`<i class="${on?"on":""}"></i>`.repeat(12);
+const draw=m=>{$("p0").innerHTML=pics(pc);$("p1").innerHTML=pics(box);$("p2").innerHTML=pics(false);
+$("t0").textContent=pc?"The photos are here, ready to use.":"The photos are gone.";
+$("t1").textContent=box?"A safe copy of the photos is here.":"Empty for now.";
+$("push").disabled=!pc||box;$("lose").disabled=!pc;$("pull").disabled=pc;$("msg").textContent=m};
+$("push").onclick=()=>{box=true;draw("Pushed. The storage now has a copy. Next, lose the photos.")};
+$("lose").onclick=()=>{pc=false;draw(box?"The folder is empty, but the storage still has a copy. Run dvc pull.":"The folder is empty and nothing was stored. What will dvc pull do?")};
+$("pull").onclick=()=>{if(box){pc=true;draw("Everything came back from the storage.")}else draw("Nothing to bring back: the photos were never pushed. That's why you push after each change.")};
+const again=()=>{pc=true;box=false;draw("Start with dvc push.")};
+$("reset").onclick=again;again();
+}</script></body></html>
