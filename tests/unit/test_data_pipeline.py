@@ -21,6 +21,7 @@ PARAMS = {
         "train_shards": ["00"],
         "test_shards": ["00"],
         "countries": 3,
+        "required_countries": ["MA"],
         "train_images_per_country": 40,
         "test_images_per_country": 8,
         "seed": 1,
@@ -90,6 +91,15 @@ def test_ingest_explains_when_countries_run_out(project):
     raw = read_csv(project / "data/raw/metadata.csv")
     with pytest.raises(SystemExit, match="Only 3 countries"):
         ingest.choose_countries(raw, raw, params | {"test_images_per_country": 1})
+
+
+def test_required_countries_come_first():
+    train = pd.DataFrame({"country": ["FR"] * 9 + ["ES"] * 8 + ["MA"] * 5 + ["PT"] * 2})
+    params = {"train_images_per_country": 4, "test_images_per_country": 4, "countries": 2}
+    choose = ingest.choose_countries
+    assert choose(train, train, params | {"required_countries": ["MA"]}) == ["FR", "MA"]
+    with pytest.raises(SystemExit, match="Not enough images for PT"):
+        choose(train, train, params | {"required_countries": ["PT"]})
 
 
 def test_validate_removes_bad_rows(project):

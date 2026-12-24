@@ -44,13 +44,25 @@ def read_metadata(csv: Path, ids: set[str]) -> pd.DataFrame:
 
 
 def choose_countries(train: pd.DataFrame, test: pd.DataFrame, params: dict) -> list[str]:
-    """The countries with the most training images, among those with enough of both kinds."""
+    """The required countries, then those with the most training images.
+
+    Every country needs enough images for both training and testing.
+    """
     train_counts = train["country"].value_counts()
     test_counts = test["country"].value_counts()
     enough_train = train_counts[train_counts >= params["train_images_per_country"]].index
     enough_test = test_counts[test_counts >= params["test_images_per_country"]].index
     eligible = train_counts[enough_train.intersection(enough_test)].drop("", errors="ignore")
-    ranked = sorted(eligible.index, key=lambda country: (-eligible[country], country))
+    required = params["required_countries"]
+    if missing := sorted(set(required) - set(eligible.index)):
+        raise SystemExit(
+            f"Not enough images for {', '.join(missing)}. "
+            "Add shards or lower the counts in params.yaml."
+        )
+    ranked = sorted(
+        eligible.index,
+        key=lambda country: (country not in required, -eligible[country], country),
+    )
     if len(ranked) < params["countries"]:
         raise SystemExit(
             f"Only {len(ranked)} countries have enough images, {params['countries']} wanted. "

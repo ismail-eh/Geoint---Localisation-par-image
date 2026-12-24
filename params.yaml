@@ -2,9 +2,11 @@ ingest:
   repo: osv5m/osv5m
   revision: cff33609b56b54d8743b7ee7a416eb8433e9a681
   # Each shard is a zip of about 2.5 GB. Add shards if countries run out of images.
-  train_shards: ["00"]
+  train_shards: ["00", "01"]
   test_shards: ["00"]
-  countries: 25
+  countries: 26
+  # Always included. The other places go to the countries with the most images.
+  required_countries: ["MA"]
   train_images_per_country: 425
   test_images_per_country: 75
   seed: 42

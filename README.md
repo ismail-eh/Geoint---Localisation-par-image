@@ -86,7 +86,7 @@ uv run dvc repro
 uv run dvc push
 ```
 
-Building downloads about 8 GB from Hugging Face, once, and keeps it in your user cache.
+Building downloads about 10 GB from Hugging Face, once, and keeps it in your user cache.
 
 ## Data pipeline
 
@@ -99,14 +99,15 @@ The settings are in `params.yaml`.
 | `validate` | Removes corrupted, tiny and duplicate images and bad labels, then makes the splits | `data/interim`, `reports/` |
 | `preprocess` | Resizes the images, converts them to RGB and removes EXIF, including GPS tags | `data/processed` |
 
-The current dataset has 12,491 images from 25 countries: 8,722 for training, 1,895 for validation
-and 1,874 for testing.
+The current dataset has 12,993 images from 26 countries: 9,073 for training, 1,970 for validation
+and 1,950 for testing.
 
 - The test images come from the dataset's own test set.
 - Validation is cut from the training images by map cells of 0.5 degrees, so nearby photos stay
   on the same side. Training images from a drive that also appears in validation or test are removed.
-- Countries are the ones with the most images in the downloaded part of the dataset. To cover more
-  countries, add shards in `params.yaml`; each is about 2.5 GB.
+- Morocco is always included. The other countries are the ones with the most images in the
+  downloaded part of the dataset. To cover more countries, add shards in `params.yaml`; each is
+  about 2.5 GB.
 
 `data/processed/metadata.csv` has one row per image: `image_id`, `image_path`, `country`,
 `latitude`, `longitude`, `source`, `license` and `split`. The coordinates are labels, so don't give

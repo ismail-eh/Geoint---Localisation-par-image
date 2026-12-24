@@ -1,14 +1,14 @@
 {
-  "images_received": 12500,
-  "images_kept": 12491,
+  "images_received": 13000,
+  "images_kept": 12993,
   "removed": {
-    "sequence_in_held_out_split": 7,
-    "too_small": 2
+    "sequence_in_held_out_split": 6,
+    "too_small": 1
   },
-  "countries": 25,
+  "countries": 26,
   "images_per_split": {
-    "train": 8722,
-    "val": 1895,
-    "test": 1874
+    "train": 9073,
+    "val": 1970,
+    "test": 1950
   }
 }
