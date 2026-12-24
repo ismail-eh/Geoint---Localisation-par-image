@@ -1,3 +1,117 @@
 # GeoINT: AI-powered image geolocation
 
-University MLOps project by Ismail and Ilyass.
+GeoINT estimates where a photo was taken from what is visible in it. It is a university
+MLOps project by Ismail (data and machine learning) and Ilyass (MLOps, DevOps and application).
+
+## Status
+
+| Part | State |
+|---|---|
+| Python environment (uv, Ruff, Pytest) | Working |
+| Object storage (MinIO API, Docker Compose) | Working |
+| Data versioning (DVC, stored in MinIO) | Working |
+| DVC pipeline stages, datasets, models | Planned |
+| MLflow, FastAPI, Streamlit, CI/CD, monitoring | Planned |
+
+## How data versioning works
+
+```text
+   Git  ------------------>  GitHub       code + small .dvc pointer files
+   DVC  ------------------>  MinIO        images, datasets, models
+```
+
+`dvc add` replaces a large file with a small pointer that Git can track. `dvc push` sends the
+real data to MinIO, and `dvc pull` brings back the version that the current Git commit points to.
+
+## Setup
+
+You need [Git](https://git-scm.com/downloads), [uv](https://docs.astral.sh/uv/getting-started/installation/)
+and, on the computer that hosts the storage, [Docker Desktop](https://docs.docker.com/desktop/).
+The commands below are for PowerShell, from the root of the repository.
+
+### 1. Install the Python environment
+
+```powershell
+uv sync
+```
+
+uv installs the right Python version and the exact package versions from `uv.lock`.
+
+### 2. Start the storage (host only)
+
+```powershell
+Copy-Item .env.example .env
+notepad .env          # replace both "change-me" passwords
+docker compose up -d
+docker compose logs minio-init
+```
+
+The last line of the log should start with `MinIO is ready`. The web console is at
+http://localhost:9001; sign in with `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`.
+
+### 3. Give DVC its credentials (everyone)
+
+Use the `DVC_ACCESS_KEY_ID` and `DVC_SECRET_ACCESS_KEY` values from the host's `.env`:
+
+```powershell
+uv run dvc remote modify --local minio access_key_id "<DVC_ACCESS_KEY_ID>"
+uv run dvc remote modify --local minio secret_access_key "<DVC_SECRET_ACCESS_KEY>"
+```
+
+`--local` writes to `.dvc/config.local`, which Git ignores. Never run these without `--local`.
+
+### 4. Check that it works
+
+```powershell
+uv run pytest
+```
+
+The test pushes a small random file to the storage, moves the local copy away, pulls it back and
+compares the two. It is skipped if step 3 has not been done.
+
+## Sharing the storage between two computers
+
+One person hosts MinIO and the other connects to it. Two separate local MinIO servers would not
+share any data. The traffic is plain HTTP, so use a private VPN such as
+[Tailscale](https://tailscale.com/download), and don't open the port on your router.
+
+1. Both people install the VPN and join the same private network.
+2. The host sets `MINIO_BIND_ADDRESS` in `.env` to their VPN address, then runs `docker compose up -d`.
+3. Both people, the host included, point DVC at that address:
+
+   ```powershell
+   uv run dvc remote modify --local minio endpointurl http://<host VPN address>:9000
+   ```
+
+4. The host sends the two `DVC_` values privately, never through GitHub.
+
+The host's computer must be on, with Docker running, whenever someone pushes or pulls.
+
+## Daily use
+
+Save a new version of the data:
+
+```powershell
+uv run dvc add data/raw
+git add data/raw.dvc data/.gitignore
+git commit -m "data: add first image subset"
+uv run dvc push
+git push
+```
+
+Get the data that matches the current commit:
+
+```powershell
+git pull
+uv run dvc pull
+```
+
+Stop the storage with `docker compose down`. The data stays in a Docker volume.
+`docker compose down -v` deletes that volume, and with it everything pushed so far.
+
+## Code checks
+
+```powershell
+uv run ruff check .
+uv run ruff format .
+```
